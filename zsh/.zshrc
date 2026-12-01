@@ -327,17 +327,13 @@ fi
 export TIMG_PIXELATION=kitty
 alias img="timg -pk"
 alias see="open"
-eval "$("/opt/homebrew/opt/ww/bin/ww-helper" init zsh)"
+eval "$(ww-helper init zsh)"
 
 alias claude-mem='bun "/Users/liuwei/.claude/plugins/marketplaces/thedotmack/plugin/scripts/worker-service.cjs"'
 
 # >>> grok installer >>>
 export PATH="$HOME/.grok/bin:$PATH"
 # <<< grok installer <<<
-# ww shell wrapper begin
-WW_HELPER_BIN="/Users/liuwei/.local/bin/ww-helper"
-source "/Users/liuwei/.local/bin/ww.sh"
-# ww shell wrapper end
 
 
 # Added by Antigravity CLI installer

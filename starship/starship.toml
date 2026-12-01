@@ -11,9 +11,8 @@ scan_timeout = 30       # 扫描文件系统的超时时间（默认值）
 # 👉 左侧配置 (第一行内容 + 换行 + 第二行光标)
 # ============================================
 format = """
-$directory\
 ${custom.repo}\
-${custom.worktree}\
+${custom.path}\
 ${custom.worktree_warning}\
 $git_branch\
 $git_state\
@@ -53,13 +52,30 @@ success_symbol = "[╰](white)[❯](cyan)[❯](blue)[❯](green) "
 error_symbol = "[╰](white)[❯](red)[❯](red)[❯](red) "
 
 # [目录]
-[directory]
-truncation_length = 3
-truncation_symbol = "…/"
-truncate_to_repo = false
-style = "cyan bold"
-read_only = " 🔒"
-format = "[ $path]($style)[$read_only]($read_only_style)"
+# 在 git 仓库（含 worktree）里：从仓库/worktree 根目录开始显示，例如 ifonly-server/internal/app，
+# 不再显示上层的 …/picplus/.worktrees/。仓库外：照常显示 ~ 开头的路径，最多保留最后 3 级。
+# 用自定义模块，因为内置 directory 模块在链接的 worktree 里不会从根目录截断。
+[custom.path]
+command = '''
+if top=$(git rev-parse --show-toplevel 2>/dev/null); then
+  sub=$(git rev-parse --show-prefix 2>/dev/null)
+  sub=${sub%/}
+  out="$(basename "$top")${sub:+/$sub}"
+else
+  tilde='~'
+  out="${PWD/#$HOME/$tilde}"
+  icon=" "
+fi
+IFS=/ read -r -a p <<< "$out"
+n=${#p[@]}
+if (( n > 4 )); then
+  out="${p[0]}/…/${p[n-2]}/${p[n-1]}"
+fi
+printf '%s%s\n' "${icon:-}" "$out"
+'''
+when = "true"
+format = "[$output](cyan bold)"
+shell = ["bash", "--noprofile", "--norc"]
 
 # [Git 分支]
 [git_branch]
@@ -119,14 +135,16 @@ format = "[$duration](bold yellow) "
 disabled = true
 
 # [Git 仓库]
+# 主仓库目录：只显示托管平台图标（目录名就是仓库名）。
+# 链接的 worktree：显示 "图标 仓库名 ›"，后面接 worktree 目录名。
 [custom.repo]
 command = """
-repo_root=$(git rev-parse --show-toplevel 2>/dev/null) || exit 1
+git_dir=$(git rev-parse --git-dir 2>/dev/null) || exit 1
 common_dir=$(git rev-parse --git-common-dir 2>/dev/null) || exit 1
+repo_root=$(git rev-parse --show-toplevel 2>/dev/null) || exit 1
 if [[ "$common_dir" != /* ]]; then
   common_dir="$repo_root/$common_dir"
 fi
-repo_name=$(basename "$(dirname "$common_dir")")
 remote_url=$(git remote get-url origin 2>/dev/null || true)
 
 case "$remote_url" in
@@ -152,36 +170,22 @@ case "$remote_url" in
     ;;
 esac
 
-echo "$repo_icon $repo_name"
+if [[ "$git_dir" == *"/worktrees/"* ]]; then
+  echo "$repo_icon $(basename "$(dirname "$common_dir")") ›"
+else
+  echo "$repo_icon"
+fi
 """
 when = "git rev-parse --is-inside-work-tree 2>/dev/null"
-format = " [│](dimmed white) [($output)](bold blue)"
+format = "[$output ](bold blue)"
 shell = ["bash", "--noprofile", "--norc"]
 
-# [Git Worktree]
-[custom.worktree]
-command = """
-wt_path=$(git rev-parse --git-dir 2>/dev/null)
-wt_name=$(basename "$wt_path")
-common_dir=$(git rev-parse --git-common-dir 2>/dev/null)
-if [[ "$common_dir" != /* ]]; then
-  common_dir="$(git rev-parse --show-toplevel)/$common_dir"
-fi
-repo_name=$(basename "$(dirname "$common_dir")")
-if [[ "$wt_name" == "$repo_name-"* ]]; then
-  wt_name=${wt_name#"$repo_name-"}
-fi
-echo "$wt_name"
-"""
-when = """[[ "$(git rev-parse --git-dir 2>/dev/null)" == *".git/worktrees/"* ]]"""
-format = "  [ $output](bold magenta)"
-shell = ["bash", "--noprofile", "--norc"]
-
-# [Git Worktree 提醒]
+# [主仓库目录提醒]
+# 只在主仓库目录（不是 worktree）且有未提交改动时提醒，干净时不打扰。
 [custom.worktree_warning]
-command = "echo ' !NOT WORKTREE!'"
-when = """[[ "$(git rev-parse --is-inside-work-tree 2>/dev/null)" == "true" ]] && [[ "$(git rev-parse --git-dir 2>/dev/null)" != *".git/worktrees/"* ]]"""
-format = "  [($output)](bold red)"
+command = "echo '⚠ main checkout'"
+when = """[[ "$(git rev-parse --is-inside-work-tree 2>/dev/null)" == "true" ]] && [[ "$(git rev-parse --git-dir 2>/dev/null)" != *"/worktrees/"* ]] && [[ -n "$(git status --porcelain --ignore-submodules 2>/dev/null | head -1)" ]]"""
+format = "  [$output](bold yellow)"
 shell = ["bash", "--noprofile", "--norc"]
 
 # [当前时间]
