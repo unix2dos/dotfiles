@@ -1,0 +1,91 @@
+#!/bin/sh
+# 电视盒子每日观看限额（跑在 OpenWrt 路由器上）
+#   cron 每分钟:  * * * * * /root/tvquota.sh tick
+#   大人命令:     tvquota.sh status | add <分钟> | reset
+# 盒子在播放（音频 USAGE_MEDIA state:started）才计 1 分钟；剩 10/5 分钟插播语音提醒，到点回桌面并断网。
+BOX=${BOX:-192.168.6.196:5555}
+MAC=${MAC:-a0:67:20:65:f0:94}
+LIMIT=${LIMIT:-45}
+STATE=${STATE:-/etc/tvquota.state}   # 一行：日期 已用分钟 加时分钟
+CLIPS=/sdcard/tvquota
+PLAYER=com.xiaobaifile.tv/.view.VideoPlayActivity
+
+box() { adb -s "$BOX" shell "$@" 2>/dev/null | tr -d '\r'; }
+
+load() {
+	today=$(date +%F)
+	read -r day used bonus 2>/dev/null <"$STATE"
+	[ "$day" = "$today" ] || { used=0; bonus=0; }
+	limit=$((LIMIT + bonus))
+}
+save() { echo "$today $used $bonus" >"$STATE"; }
+
+playing() {
+	adb connect "$BOX" >/dev/null 2>&1
+	# shortcut: 未实测关显示器时 hpd_state 是否变 0；若始终为 1 这行无效但无害，实测后不变就删掉
+	[ "$(box cat /sys/class/amhdmitx/amhdmitx0/hpd_state)" = 1 ] || return 1
+	box dumpsys audio | sed -n '/^  players:/,/ducked players/p' | grep -q 'state:started.*usage=USAGE_MEDIA'
+}
+
+# prerouting 最前面丢包：先于 OpenClash 劫持和 conntrack，正在播的流也会立刻断；IPTV(udpxy) 一并断
+block() {
+	nft list table inet tvquota >/dev/null 2>&1 && return
+	nft -f - <<EOF
+table inet tvquota {
+	chain pre {
+		type filter hook prerouting priority -300;
+		ether saddr $MAC tcp sport 5555 accept
+		ether saddr $MAC udp dport 67 accept
+		ether saddr $MAC drop
+	}
+}
+EOF
+}
+unblock() { nft delete table inet tvquota 2>/dev/null; }
+
+clip() { box am start -n "$PLAYER" -d "file://$CLIPS/$1.mp4" -t video/mp4 >/dev/null; }
+warn() { clip "$1"; sleep 9; box input keyevent BACK; }   # 播完按返回，回到原节目
+
+tick() {
+	load
+	if [ "$used" -ge "$limit" ]; then
+		block
+		playing && box input keyevent HOME   # 断网后还在放本地视频
+		save
+		return
+	fi
+	unblock
+	playing || { save; return; }
+	used=$((used + 1))
+	save
+	case $((limit - used)) in
+	10) warn warn10 ;;
+	5) warn warn5 ;;
+	0) clip end; sleep 12; box input keyevent HOME; block ;;
+	esac
+}
+
+case "$1" in
+tick)
+	exec 9>/tmp/tvquota.lock
+	flock -n 9 || exit 0
+	tick
+	;;
+add)
+	load
+	bonus=$((bonus + ${2:?用法: add <分钟>}))
+	save
+	tick
+	echo "已加 $2 分钟"
+	;;
+reset)
+	rm -f "$STATE"
+	unblock
+	;;
+status)
+	load
+	echo "今天 $today：已看 $used / $limit 分钟（含加时 $bonus）"
+	nft list table inet tvquota >/dev/null 2>&1 && echo "状态：已断网" || echo "状态：可以看"
+	;;
+*) echo "用法: $0 tick|status|add <分钟>|reset" >&2; exit 1 ;;
+esac

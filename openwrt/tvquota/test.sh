@@ -1,0 +1,62 @@
+#!/bin/sh
+# 本地自测：用假的 adb/nft/date/sleep/flock 跑 tvquota.sh 的计时逻辑。用法: sh test.sh
+set -e
+here=$(cd "$(dirname "$0")" && pwd)
+T=$(mktemp -d)
+trap 'rm -rf "$T"' EXIT
+mkdir "$T/bin"
+cat >"$T/bin/adb" <<'EOF'
+#!/bin/sh
+echo "adb $*" >>"$T/log"
+case "$*" in
+*hpd_state*) echo 1 ;;
+*dumpsys\ audio*) echo "  players:"; [ -f "$T/playing" ] && echo "  ID:1 -- state:started -- attr:AudioAttributes: usage=USAGE_MEDIA"; echo "  ducked players piids:" ;;
+esac
+EOF
+cat >"$T/bin/nft" <<'EOF'
+#!/bin/sh
+case "$1" in
+list) [ -f "$T/blocked" ] ;;
+-f) cat >/dev/null; touch "$T/blocked" ;;
+delete) rm -f "$T/blocked" ;;
+esac
+EOF
+printf '#!/bin/sh\necho "$FAKE_DAY"\n' >"$T/bin/date"
+printf '#!/bin/sh\n:\n' >"$T/bin/sleep"
+printf '#!/bin/sh\n:\n' >"$T/bin/flock"
+chmod +x "$T/bin/"*
+export T PATH="$T/bin:$PATH" STATE="$T/state" FAKE_DAY=2026-12-01
+
+q() { sh "$here/tvquota.sh" "$@"; }
+fail() { echo "FAIL: $*"; exit 1; }
+clips() { grep -o 'tvquota/[a-z0-9]*\.mp4' "$T/log" | tr '\n' ' '; }
+
+# 没在播放不计时
+q tick
+grep -q '2026-12-01 0 0' "$T/state" || fail "未播放也计时了"
+
+# 播放 44 分钟：只在剩 10/5 分钟时提醒，不断网
+touch "$T/playing"
+i=0; while [ $i -lt 44 ]; do q tick; i=$((i + 1)); done
+[ "$(clips)" = "tvquota/warn10.mp4 tvquota/warn5.mp4 " ] || fail "提醒不对: $(clips)"
+[ ! -f "$T/blocked" ] || fail "没到 45 分钟就断网了"
+
+# 第 45 分钟：结束短片 + 断网；之后还在播就回桌面
+q tick
+clips | grep -q 'end.mp4' || fail "没有结束提醒"
+[ -f "$T/blocked" ] || fail "到点没断网"
+: >"$T/log"; q tick
+grep -q 'keyevent HOME' "$T/log" || fail "超时后还在播没回桌面"
+grep -q '2026-12-01 45 0' "$T/state" || fail "超时后还在计时"
+
+# 加时 15 分钟：立即恢复网络
+q add 15 >/dev/null
+[ ! -f "$T/blocked" ] || fail "加时后没恢复网络"
+
+# 第二天清零并恢复
+q add -15 >/dev/null; q tick; [ -f "$T/blocked" ] || fail "取消加时后应断网"
+FAKE_DAY=2026-12-02; rm "$T/playing"; q tick
+[ ! -f "$T/blocked" ] || fail "新的一天没恢复网络"
+grep -q '2026-12-02 0 0' "$T/state" || fail "新的一天没清零"
+
+echo "全部通过"
