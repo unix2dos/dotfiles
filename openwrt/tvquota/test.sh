@@ -52,7 +52,7 @@ grep -q 'keyevent HOME' "$T/log" || fail "超时后还在播没回桌面"
 grep -q '2026-12-01 45 0' "$T/state" || fail "超时后还在计时"
 
 # 按 App 统计：只记计时的分钟
-q status | grep -q 'chaichai 45 分钟' || fail "按 App 统计不对: $(q status)"
+q status | grep -q 'Emby 45 分钟' || fail "按 App 统计不对: $(q status)"
 
 # 加时 15 分钟：立即恢复网络
 q add 15 >/dev/null
@@ -68,7 +68,7 @@ grep -q '2026-12-02 0 0' "$T/state" || fail "新的一天没清零"
 touch "$T/playing"; echo com.amazon.firetv.youtube >"$T/app"; q tick; q tick
 echo com.player.diyp2020 >"$T/app"; q tick
 s=$(q status)
-echo "$s" | grep -q 'YouTube 2 分钟' && echo "$s" | grep -q '直播 1 分钟' || fail "第二天按 App 统计不对: $s"
-echo "$s" | grep -q chaichai && fail "统计混进了前一天: $s"
+echo "$s" | grep -q 'Youtube 2 分钟' && echo "$s" | grep -q '直播 1 分钟' || fail "第二天按 App 统计不对: $s"
+echo "$s" | grep -q Emby && fail "统计混进了前一天: $s"
 
 echo "全部通过"

@@ -33,8 +33,8 @@ fg_app() { box dumpsys activity activities | sed -n 's/.*mResumedActivity.* u0 \
 app_name() {
 	case "$1" in
 	com.player.diyp2020) echo 直播 ;;
-	com.dh.myembyapp) echo chaichai ;;
-	com.amazon.firetv.youtube) echo YouTube ;;
+	com.dh.myembyapp) echo Emby ;;
+	com.amazon.firetv.youtube) echo Youtube ;;
 	*) echo "${1:-未知}" ;;
 	esac
 }
