@@ -7,6 +7,7 @@ BOX=${BOX:-192.168.6.196:5555}
 MAC=${MAC:-a0:67:20:65:f0:94}
 LIMIT=${LIMIT:-45}
 STATE=${STATE:-/etc/tvquota.state}   # 一行：日期 已用分钟 加时分钟
+APPLOG=${APPLOG:-/etc/tvquota.log}   # 每计 1 分钟一行：日期 包名
 CLIPS=/sdcard/tvquota
 PLAYER=com.xiaobaifile.tv/.view.VideoPlayActivity
 
@@ -25,6 +26,17 @@ playing() {
 	# shortcut: 未实测关显示器时 hpd_state 是否变 0；若始终为 1 这行无效但无害，实测后不变就删掉
 	[ "$(box cat /sys/class/amhdmitx/amhdmitx0/hpd_state)" = 1 ] || return 1
 	box dumpsys audio | sed -n '/^  players:/,/ducked players/p' | grep -q 'state:started.*usage=USAGE_MEDIA'
+}
+
+fg_app() { box dumpsys activity activities | sed -n 's/.*mResumedActivity.* u0 \([^/]*\)\/.*/\1/p' | head -1; }
+
+app_name() {
+	case "$1" in
+	com.player.diyp2020) echo 直播 ;;
+	com.dh.myembyapp) echo chaichai ;;
+	com.amazon.firetv.youtube) echo YouTube ;;
+	*) echo "${1:-未知}" ;;
+	esac
 }
 
 # prerouting 最前面丢包：先于 OpenClash 劫持和 conntrack，正在播的流也会立刻断；IPTV(udpxy) 一并断
@@ -58,6 +70,7 @@ tick() {
 	playing || { save; return; }
 	used=$((used + 1))
 	save
+	echo "$today $(fg_app)" >>"$APPLOG"
 	case $((limit - used)) in
 	10) warn warn10 ;;
 	5) warn warn5 ;;
@@ -85,6 +98,9 @@ reset)
 status)
 	load
 	echo "今天 $today：已看 $used / $limit 分钟（含加时 $bonus）"
+	grep "^$today " "$APPLOG" 2>/dev/null | cut -d' ' -f2 | sort | uniq -c | while read -r n pkg; do
+		echo "  $(app_name "$pkg") $n 分钟"
+	done
 	nft list table inet tvquota >/dev/null 2>&1 && echo "状态：已断网" || echo "状态：可以看"
 	;;
 *) echo "用法: $0 tick|status|add <分钟>|reset" >&2; exit 1 ;;
