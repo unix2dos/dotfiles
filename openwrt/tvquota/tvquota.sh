@@ -11,7 +11,8 @@ APPLOG=${APPLOG:-/etc/tvquota.log}   # 每计 1 分钟一行：日期 时刻 包
 CLIPS=/sdcard/tvquota
 VIEWER=com.xiaobaifile.tv/.view.PhotoViewActivity   # 它的视频播放要下载插件（已失效），只能看图
 
-box() { adb -s "$BOX" shell "$@" 2>/dev/null | tr -d '\r'; }
+# 9>&-：adb 会拉起常驻后台进程，不能让它继承并一直占着 tick 的锁
+box() { adb -s "$BOX" shell "$@" 2>/dev/null 9>&- | tr -d '\r'; }
 
 load() {
 	today=$(date +%F)
@@ -22,7 +23,7 @@ load() {
 save() { echo "$today $used $bonus" >"$STATE"; }
 
 playing() {
-	adb connect "$BOX" >/dev/null 2>&1
+	adb connect "$BOX" >/dev/null 2>&1 9>&-
 	# shortcut: 未实测关显示器时 hpd_state 是否变 0；若始终为 1 这行无效但无害，实测后不变就删掉
 	[ "$(box cat /sys/class/amhdmitx/amhdmitx0/hpd_state)" = 1 ] || return 1
 	box dumpsys audio | sed -n '/^  players:/,/ducked players/p' | grep -q 'state:started.*usage=USAGE_MEDIA'

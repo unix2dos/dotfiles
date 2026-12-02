@@ -8,6 +8,7 @@ mkdir "$T/bin"
 cat >"$T/bin/adb" <<'EOF'
 #!/bin/sh
 echo "adb $*" >>"$T/log"
+{ : >&9; } 2>/dev/null && touch "$T/leak"
 case "$*" in
 *hpd_state*) echo 1 ;;
 *dumpsys\ audio*) echo "  players:"; [ -f "$T/playing" ] && echo "  ID:1 -- state:started -- attr:AudioAttributes: usage=USAGE_MEDIA"; echo "  ducked players piids:" ;;
@@ -92,5 +93,8 @@ grep -q 'keyevent BACK' "$T/log" && fail "提醒已关闭还按了返回"
 # 声卡还被视频占着：重试到能放出声音，成功后不重复放
 echo "2026-12-02 39 0" >"$STATE"; : >"$T/log"; touch "$T/busy"; q tick
 [ "$(clips)" = "tvquota/warn5.wav tvquota/warn5.wav " ] || fail "声卡忙时重试不对: $(clips)"
+
+# adb 会留下后台进程：不能让它继承锁，否则之后每次 tick 都拿不到锁
+[ ! -f "$T/leak" ] || fail "adb 继承了锁文件"
 
 echo "全部通过"
