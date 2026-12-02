@@ -11,7 +11,10 @@ echo "adb $*" >>"$T/log"
 case "$*" in
 *hpd_state*) echo 1 ;;
 *dumpsys\ audio*) echo "  players:"; [ -f "$T/playing" ] && echo "  ID:1 -- state:started -- attr:AudioAttributes: usage=USAGE_MEDIA"; echo "  ducked players piids:" ;;
-*dumpsys\ activity*) echo "    mResumedActivity: ActivityRecord{9f8098d u0 $(cat "$T/app")/.MainActivity t1423}" ;;
+*dumpsys\ activity*) [ -f "$T/photo" ] && pkg=com.xiaobaifile.tv || pkg=$(cat "$T/app"); echo "    mResumedActivity: ActivityRecord{9f8098d u0 $pkg/.MainActivity t1423}" ;;
+*PhotoViewActivity*) [ -f "$T/dismiss" ] || touch "$T/photo" ;;
+*tinyplay*) [ -f "$T/busy" ] && { rm "$T/busy"; echo "Unable to open PCM device"; } || echo "Playing sample: 2 ch" ;;
+*keyevent*) rm -f "$T/photo" ;;
 esac
 EOF
 cat >"$T/bin/nft" <<'EOF'
@@ -31,7 +34,7 @@ export T PATH="$T/bin:$PATH" STATE="$T/state" APPLOG="$T/app.log" FAKE_DAY=2026-
 
 q() { sh "$here/tvquota.sh" "$@"; }
 fail() { echo "FAIL: $*"; exit 1; }
-clips() { grep -o 'tvquota/[a-z0-9]*\.mp4' "$T/log" | tr '\n' ' '; }
+clips() { grep -o 'tvquota/[a-z0-9]*\.wav' "$T/log" | tr '\n' ' '; }
 
 # 没在播放不计时
 q tick
@@ -40,12 +43,13 @@ grep -q '2026-12-01 0 0' "$T/state" || fail "未播放也计时了"
 # 播放 44 分钟：只在剩 10/5 分钟时提醒，不断网
 touch "$T/playing"
 i=0; while [ $i -lt 44 ]; do q tick; i=$((i + 1)); done
-[ "$(clips)" = "tvquota/warn10.mp4 tvquota/warn5.mp4 " ] || fail "提醒不对: $(clips)"
+[ "$(clips)" = "tvquota/warn10.wav tvquota/warn5.wav " ] || fail "提醒不对: $(clips)"
+[ "$(grep -c 'keyevent BACK' "$T/log")" = 2 ] || fail "提醒后没有回到原节目"
 [ ! -f "$T/blocked" ] || fail "没到 45 分钟就断网了"
 
 # 第 45 分钟：结束短片 + 断网；之后还在播就回桌面
 q tick
-clips | grep -q 'end.mp4' || fail "没有结束提醒"
+clips | grep -q 'end.wav' || fail "没有结束提醒"
 [ -f "$T/blocked" ] || fail "到点没断网"
 : >"$T/log"; q tick
 grep -q 'keyevent HOME' "$T/log" || fail "超时后还在播没回桌面"
@@ -79,5 +83,14 @@ echo "$s" | grep -q 'Youtube 2 分钟' && echo "$s" | grep -q '直播 1 分钟' 
 echo "$s" | grep -q Emby && fail "统计混进了前一天: $s"
 : >"$T/app"; q tick
 q status | grep -q '未知 1 分钟' || fail "读不到 App 时显示不对: $(q status)"
+
+# 提醒被人提前关掉：不能再按返回，否则会退出正在看的视频
+echo "2026-12-02 34 0" >"$STATE"; : >"$T/log"; touch "$T/dismiss"; q tick; rm "$T/dismiss"
+clips | grep -q 'warn10.wav' || fail "没有提醒"
+grep -q 'keyevent BACK' "$T/log" && fail "提醒已关闭还按了返回"
+
+# 声卡还被视频占着：重试到能放出声音，成功后不重复放
+echo "2026-12-02 39 0" >"$STATE"; : >"$T/log"; touch "$T/busy"; q tick
+[ "$(clips)" = "tvquota/warn5.wav tvquota/warn5.wav " ] || fail "声卡忙时重试不对: $(clips)"
 
 echo "全部通过"

@@ -9,7 +9,7 @@ LIMIT=${LIMIT:-45}
 STATE=${STATE:-/etc/tvquota.state}   # 一行：日期 已用分钟 加时分钟
 APPLOG=${APPLOG:-/etc/tvquota.log}   # 每计 1 分钟一行：日期 时刻 包名
 CLIPS=/sdcard/tvquota
-PLAYER=com.xiaobaifile.tv/.view.VideoPlayActivity
+VIEWER=com.xiaobaifile.tv/.view.PhotoViewActivity   # 它的视频播放要下载插件（已失效），只能看图
 
 box() { adb -s "$BOX" shell "$@" 2>/dev/null | tr -d '\r'; }
 
@@ -55,8 +55,16 @@ EOF
 }
 unblock() { nft delete table inet tvquota 2>/dev/null; }
 
-clip() { box am start -n "$PLAYER" -d "file://$CLIPS/$1.mp4" -t video/mp4 >/dev/null; }
-warn() { clip "$1"; sleep 9; box input keyevent BACK; }   # 播完按返回，回到原节目
+# 全屏图 + 直接写声卡（hw:1,1 = HDMI）；图片盖住后视频暂停，声卡要等几秒才释放，所以重试
+clip() {
+	box am start -n "$VIEWER" -d "file://$CLIPS/$1.png" -t image/png >/dev/null
+	for _ in 1 2 3 4 5 6 7 8; do
+		sleep 1
+		box tinyplay "$CLIPS/$1.wav" -D 1 -d 1 | grep -q '^Playing' && return
+	done
+}
+# 只在提醒还在屏幕上时按返回，否则会退出正在看的视频
+warn() { clip "$1"; [ "$(fg_app)" != "${VIEWER%%/*}" ] || box input keyevent BACK; }
 
 tick() {
 	load
@@ -75,7 +83,7 @@ tick() {
 	case $((limit - used)) in
 	10) warn warn10 ;;
 	5) warn warn5 ;;
-	0) clip end; sleep 12; box input keyevent HOME; block ;;
+	0) clip end; box input keyevent HOME; block ;;
 	esac
 }
 
