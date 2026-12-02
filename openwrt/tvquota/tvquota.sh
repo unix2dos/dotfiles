@@ -24,8 +24,8 @@ save() { echo "$today $used $bonus" >"$STATE"; }
 
 playing() {
 	adb connect "$BOX" >/dev/null 2>&1 9>&-
-	# shortcut: 未实测关显示器时 hpd_state 是否变 0；若始终为 1 这行无效但无害，实测后不变就删掉
-	[ "$(box cat /sys/class/amhdmitx/amhdmitx0/hpd_state)" = 1 ] || return 1
+	# 电视关着时 rxsense 为 0（hpd_state 不变）；读不到时照常计时，免得漏计
+	[ "$(box cat /sys/class/amhdmitx/amhdmitx0/hdmi_rxsense/cable.0/state)" != 0 ] || return 1
 	box dumpsys audio | sed -n '/^  players:/,/ducked players/p' | grep -q 'state:started.*usage=USAGE_MEDIA'
 }
 

@@ -10,7 +10,7 @@ cat >"$T/bin/adb" <<'EOF'
 echo "adb $*" >>"$T/log"
 { : >&9; } 2>/dev/null && touch "$T/leak"
 case "$*" in
-*hpd_state*) echo 1 ;;
+*hdmi_rxsense*) cat "$T/rx" ;;
 *dumpsys\ audio*) echo "  players:"; [ -f "$T/playing" ] && echo "  ID:1 -- state:started -- attr:AudioAttributes: usage=USAGE_MEDIA"; echo "  ducked players piids:" ;;
 *dumpsys\ activity*) [ -f "$T/photo" ] && pkg=com.xiaobaifile.tv || pkg=$(cat "$T/app"); echo "    mResumedActivity: ActivityRecord{9f8098d u0 $pkg/.MainActivity t1423}" ;;
 *PhotoViewActivity*) [ -f "$T/dismiss" ] || touch "$T/photo" ;;
@@ -31,6 +31,7 @@ printf '#!/bin/sh\n:\n' >"$T/bin/sleep"
 printf '#!/bin/sh\n:\n' >"$T/bin/flock"
 chmod +x "$T/bin/"*
 echo com.dh.myembyapp >"$T/app"
+echo 1 >"$T/rx"
 export T PATH="$T/bin:$PATH" STATE="$T/state" APPLOG="$T/app.log" FAKE_DAY=2026-12-01
 
 q() { sh "$here/tvquota.sh" "$@"; }
@@ -40,6 +41,14 @@ clips() { grep -o 'tvquota/[a-z0-9]*\.wav' "$T/log" | tr '\n' ' '; }
 # 没在播放不计时
 q tick
 grep -q '2026-12-01 0 0' "$T/state" || fail "未播放也计时了"
+
+# 盒子在播但电视关着：不计时
+touch "$T/playing"; echo 0 >"$T/rx"; q tick
+grep -q '2026-12-01 0 0' "$T/state" || fail "电视关着也计时了"
+# 读不到电视信号：照常计时，免得漏计
+: >"$T/rx"; q tick
+grep -q '2026-12-01 1 0' "$T/state" || fail "读不到电视信号时没计时"
+echo 1 >"$T/rx"; rm "$T/playing" "$T/state" "$APPLOG"
 
 # 播放 44 分钟：只在剩 10/5 分钟时提醒，不断网
 touch "$T/playing"
