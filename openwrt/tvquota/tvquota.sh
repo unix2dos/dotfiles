@@ -7,7 +7,7 @@ BOX=${BOX:-192.168.6.196:5555}
 MAC=${MAC:-a0:67:20:65:f0:94}
 LIMIT=${LIMIT:-45}
 STATE=${STATE:-/etc/tvquota.state}   # 一行：日期 已用分钟 加时分钟
-APPLOG=${APPLOG:-/etc/tvquota.log}   # 每计 1 分钟一行：日期 包名
+APPLOG=${APPLOG:-/etc/tvquota.log}   # 每计 1 分钟一行：日期 时刻 包名
 CLIPS=/sdcard/tvquota
 PLAYER=com.xiaobaifile.tv/.view.VideoPlayActivity
 
@@ -70,7 +70,8 @@ tick() {
 	playing || { save; return; }
 	used=$((used + 1))
 	save
-	echo "$today $(fg_app)" >>"$APPLOG"
+	pkg=$(fg_app)
+	echo "$today $(date +%T) ${pkg:-未知}" >>"$APPLOG"
 	case $((limit - used)) in
 	10) warn warn10 ;;
 	5) warn warn5 ;;
@@ -98,7 +99,7 @@ reset)
 status)
 	load
 	echo "今天 $today：已看 $used / $limit 分钟（含加时 $bonus）"
-	grep "^$today " "$APPLOG" 2>/dev/null | cut -d' ' -f2 | sort | uniq -c | while read -r n pkg; do
+	grep "^$today " "$APPLOG" 2>/dev/null | awk '{print $NF}' | sort | uniq -c | while read -r n pkg; do
 		echo "  $(app_name "$pkg") $n 分钟"
 	done
 	nft list table inet tvquota >/dev/null 2>&1 && echo "状态：已断网" || echo "状态：可以看"
