@@ -66,7 +66,10 @@ i=0; while [ $i -lt 44 ]; do q tick; i=$((i + 1)); done
 q tick
 clips | grep -q 'end.wav' || fail "没有结束提醒"
 [ -f "$T/blocked" ] || fail "到点没断网"
+# 断网拦不住 App 已缓存的视频：要关掉 App，且在结束提醒之后（先让它联网存好进度）
+sed -n '/end.wav/,$p' "$T/log" | grep -q 'am force-stop com.dh.myembyapp' || fail "到点没关掉 App"
 : >"$T/log"; q tick
+grep -q 'am force-stop com.dh.myembyapp' "$T/log" || fail "超时后还在播没关掉 App"
 grep -q 'keyevent HOME' "$T/log" || fail "超时后还在播没回桌面"
 grep -q '2026-12-01 45 0' "$T/state" || fail "超时后还在计时"
 

@@ -67,11 +67,14 @@ clip() {
 # 只在提醒还在屏幕上时按返回，否则会退出正在看的视频
 warn() { clip "$1"; [ "$(fg_app)" != "${VIEWER%%/*}" ] || box input keyevent BACK; }
 
+# 断网拦不住已缓存的视频，回桌面后再进去还能接着放，所以要关掉 App
+stop_app() { box input keyevent HOME; box am force-stop "$1"; }
+
 tick() {
 	load
 	if [ "$used" -ge "$limit" ]; then
 		block
-		playing && box input keyevent HOME   # 断网后还在放本地视频
+		playing && stop_app "$(fg_app)"   # 断网后还在放本地或已缓存的视频
 		save
 		return
 	fi
@@ -84,7 +87,7 @@ tick() {
 	case $((limit - used)) in
 	10) warn warn10 ;;
 	5) warn warn5 ;;
-	0) clip end; box input keyevent HOME; block ;;
+	0) clip end; stop_app "$pkg"; block ;;
 	esac
 }
 
