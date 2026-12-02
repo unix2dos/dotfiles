@@ -42,12 +42,17 @@ clips() { grep -o 'tvquota/[a-z0-9]*\.wav' "$T/log" | tr '\n' ' '; }
 q tick
 grep -q '2026-12-01 0 0' "$T/state" || fail "未播放也计时了"
 
-# 盒子在播但电视关着：不计时
-touch "$T/playing"; echo 0 >"$T/rx"; q tick
+# 盒子在播但电视关着：不计时，回桌面让视频停下，免得进度往后跑
+touch "$T/playing"; echo 0 >"$T/rx"; : >"$T/log"; q tick
 grep -q '2026-12-01 0 0' "$T/state" || fail "电视关着也计时了"
+grep -q 'keyevent HOME' "$T/log" || fail "电视关着没回桌面"
+# 电视关着、没在播：不按键
+rm "$T/playing"; : >"$T/log"; q tick; touch "$T/playing"
+grep -q keyevent "$T/log" && fail "没在播也按了键"
 # 读不到电视信号：照常计时，免得漏计
 : >"$T/rx"; q tick
 grep -q '2026-12-01 1 0' "$T/state" || fail "读不到电视信号时没计时"
+grep -q keyevent "$T/log" && fail "电视没关也按了键"
 echo 1 >"$T/rx"; rm "$T/playing" "$T/state" "$APPLOG"
 
 # 播放 44 分钟：只在剩 10/5 分钟时提醒，不断网

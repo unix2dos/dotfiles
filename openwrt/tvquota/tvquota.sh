@@ -24,9 +24,9 @@ save() { echo "$today $used $bonus" >"$STATE"; }
 
 playing() {
 	adb connect "$BOX" >/dev/null 2>&1 9>&-
-	# 电视关着时 rxsense 为 0（hpd_state 不变）；读不到时照常计时，免得漏计
-	[ "$(box cat /sys/class/amhdmitx/amhdmitx0/hdmi_rxsense/cable.0/state)" != 0 ] || return 1
-	box dumpsys audio | sed -n '/^  players:/,/ducked players/p' | grep -q 'state:started.*usage=USAGE_MEDIA'
+	box dumpsys audio | sed -n '/^  players:/,/ducked players/p' | grep -q 'state:started.*usage=USAGE_MEDIA' || return 1
+	# 电视关着时 rxsense 为 0（hpd_state 不变）：回桌面让视频停下（Emby 不认暂停键），免得进度往后跑；读不到时照常计时，免得漏计
+	[ "$(box cat /sys/class/amhdmitx/amhdmitx0/hdmi_rxsense/cable.0/state)" != 0 ] || { box input keyevent HOME; return 1; }
 }
 
 fg_app() { box dumpsys activity activities | sed -n 's/.*mResumedActivity.* u0 \([^/]*\)\/.*/\1/p' | head -1; }
