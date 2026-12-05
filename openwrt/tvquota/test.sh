@@ -27,7 +27,7 @@ delete) rm -f "$T/blocked" ;;
 esac
 EOF
 printf '#!/bin/sh\n[ "$1" = +%%T ] && echo 17:19:00 || echo "$FAKE_DAY"\n' >"$T/bin/date"
-printf '#!/bin/sh\n:\n' >"$T/bin/sleep"
+printf '#!/bin/sh\necho "sleep $*" >>"$T/log"\n' >"$T/bin/sleep"
 printf '#!/bin/sh\n:\n' >"$T/bin/flock"
 chmod +x "$T/bin/"*
 echo com.dh.myembyapp >"$T/app"
@@ -55,11 +55,27 @@ grep -q '2026-12-01 1 0' "$T/state" || fail "读不到电视信号时没计时"
 grep -q keyevent "$T/log" && fail "电视没关也按了键"
 echo 1 >"$T/rx"; rm "$T/playing" "$T/state" "$APPLOG"
 
-# 播放 44 分钟：只在剩 10/5 分钟时提醒，不断网
-touch "$T/playing"
-i=0; while [ $i -lt 44 ]; do q tick; i=$((i + 1)); done
-[ "$(clips)" = "tvquota/warn10.wav tvquota/warn5.wav " ] || fail "提醒不对: $(clips)"
-[ "$(grep -c 'keyevent BACK' "$T/log")" = 2 ] || fail "提醒后没有回到原节目"
+# 连续看满 15 分钟：提醒休息，画面停一会儿（看远处）再回到节目
+n() { i=0; while [ $i -lt "$1" ]; do q tick; i=$((i + 1)); done; }
+export LIMIT=200
+touch "$T/playing"; : >"$T/log"
+n 14; [ -z "$(clips)" ] || fail "不到 15 分钟就提醒休息: $(clips)"
+n 1; [ "$(clips)" = "tvquota/rest.wav " ] || fail "连续 15 分钟没提醒休息: $(clips)"
+grep -qE '^sleep (1[0-9]|20)$' "$T/log" || fail "休息画面没停够"
+grep -q 'keyevent BACK' "$T/log" || fail "休息后没回到节目"
+# 中途停 4 分钟（换视频、暂停）接着算
+: >"$T/log"; n 10; rm "$T/playing"; n 4; touch "$T/playing"; n 5
+[ "$(clips)" = "tvquota/rest.wav " ] || fail "短暂停下后没接着算: $(clips)"
+# 停满 5 分钟（关电视、去玩了）重新算
+: >"$T/log"; n 10; rm "$T/playing"; n 5; touch "$T/playing"; n 14
+[ -z "$(clips)" ] || fail "停了 5 分钟还接着算: $(clips)"
+unset LIMIT; rm "$T/playing" "$T/state" "$APPLOG"
+
+# 播放 44 分钟：第 15、30 分钟提醒休息，剩 10/5 分钟提醒时间，不断网
+touch "$T/playing"; : >"$T/log"
+n 44
+[ "$(clips)" = "tvquota/rest.wav tvquota/rest.wav tvquota/warn10.wav tvquota/warn5.wav " ] || fail "提醒不对: $(clips)"
+[ "$(grep -c 'keyevent BACK' "$T/log")" = 4 ] || fail "提醒后没有回到原节目"
 [ ! -f "$T/blocked" ] || fail "没到 45 分钟就断网了"
 
 # 第 45 分钟：结束短片 + 断网；之后还在播就回桌面

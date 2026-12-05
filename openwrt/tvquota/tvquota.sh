@@ -2,11 +2,11 @@
 # 电视盒子每日观看限额（跑在 OpenWrt 路由器上）
 #   cron 每分钟:  * * * * * /root/tvquota.sh tick
 #   大人命令:     tvquota.sh status | add <分钟> | reset
-# 盒子在播放（音频 USAGE_MEDIA state:started）才计 1 分钟；剩 10/5 分钟插播语音提醒，到点回桌面并断网。
+# 盒子在播放（音频 USAGE_MEDIA state:started）才计 1 分钟；连续看满 15 分钟提醒休息，剩 10/5 分钟提醒时间，到点关 App 并断网。
 BOX=${BOX:-192.168.6.196:5555}
 MAC=${MAC:-a0:67:20:65:f0:94}
 LIMIT=${LIMIT:-45}
-STATE=${STATE:-/etc/tvquota.state}   # 一行：日期 已用分钟 加时分钟
+STATE=${STATE:-/etc/tvquota.state}   # 一行：日期 已用分钟 加时分钟 连续分钟 已停分钟
 APPLOG=${APPLOG:-/etc/tvquota.log}   # 每计 1 分钟一行：日期 时刻 包名
 CLIPS=/sdcard/tvquota
 VIEWER=com.xiaobaifile.tv/.view.PhotoViewActivity   # 它的视频播放要下载插件（已失效），只能看图
@@ -16,11 +16,12 @@ box() { adb -s "$BOX" shell "$@" 2>/dev/null 9>&- | tr -d '\r'; }
 
 load() {
 	today=$(date +%F)
-	read -r day used bonus 2>/dev/null <"$STATE"
-	[ "$day" = "$today" ] || { used=0; bonus=0; }
+	read -r day used bonus run idle 2>/dev/null <"$STATE"
+	[ "$day" = "$today" ] || { used=0; bonus=0; run=0; idle=0; }
+	run=${run:-0}; idle=${idle:-0}
 	limit=$((LIMIT + bonus))
 }
-save() { echo "$today $used $bonus" >"$STATE"; }
+save() { echo "$today $used $bonus $run $idle" >"$STATE"; }
 
 playing() {
 	adb connect "$BOX" >/dev/null 2>&1 9>&-
@@ -64,8 +65,8 @@ clip() {
 		box tinyplay "$CLIPS/$1.wav" -D 1 -d 1 | grep -q '^Playing' && return
 	done
 }
-# 只在提醒还在屏幕上时按返回，否则会退出正在看的视频
-warn() { clip "$1"; [ "$(fg_app)" != "${VIEWER%%/*}" ] || box input keyevent BACK; }
+# 只在提醒还在屏幕上时按返回，否则会退出正在看的视频；$2：放完语音后画面再停几秒
+warn() { clip "$1"; [ -z "$2" ] || sleep "$2"; [ "$(fg_app)" != "${VIEWER%%/*}" ] || box input keyevent BACK; }
 
 # 断网拦不住已缓存的视频，回桌面后再进去还能接着放，所以要关掉 App
 stop_app() { box input keyevent HOME; box am force-stop "$1"; }
@@ -79,8 +80,9 @@ tick() {
 		return
 	fi
 	unblock
-	playing || { save; return; }
-	used=$((used + 1))
+	# 停满 5 分钟（关电视、去玩了）才算休息过；换视频、短暂停不打断“连续”
+	playing || { idle=$((idle + 1)); [ "$idle" -lt 5 ] || run=0; save; return; }
+	used=$((used + 1)); run=$((run + 1)); idle=0
 	save
 	pkg=$(fg_app)
 	echo "$today $(date +%T) ${pkg:-未知}" >>"$APPLOG"
@@ -88,6 +90,7 @@ tick() {
 	10) warn warn10 ;;
 	5) warn warn5 ;;
 	0) clip end; stop_app "$pkg"; block ;;
+	*) [ "$run" -lt 15 ] || { run=0; save; warn rest 12; } ;;   # 和时间提醒同一分钟时，顺延到下一分钟
 	esac
 }
 
