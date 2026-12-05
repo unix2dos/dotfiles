@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080">
+<rect width="1920" height="1080" fill="#2e7d32"/>
+<!-- 像计时器一样：白色扇形是还剩的分钟（10 分钟 = 60 度） -->
+<circle cx="960" cy="540" r="400" fill="none" stroke="#fff" stroke-width="24" opacity="0.5"/>
+<line x1="960" y1="120" x2="960" y2="80" stroke="#fff" stroke-width="16" stroke-linecap="round"/>
+<line x1="1170" y1="176" x2="1190" y2="142" stroke="#fff" stroke-width="16" stroke-linecap="round"/>
+<line x1="1324" y1="330" x2="1358" y2="310" stroke="#fff" stroke-width="16" stroke-linecap="round"/>
+<line x1="1380" y1="540" x2="1420" y2="540" stroke="#fff" stroke-width="16" stroke-linecap="round"/>
+<line x1="1324" y1="750" x2="1358" y2="770" stroke="#fff" stroke-width="16" stroke-linecap="round"/>
+<line x1="1170" y1="904" x2="1190" y2="938" stroke="#fff" stroke-width="16" stroke-linecap="round"/>
+<line x1="960" y1="960" x2="960" y2="1000" stroke="#fff" stroke-width="16" stroke-linecap="round"/>
+<line x1="750" y1="904" x2="730" y2="938" stroke="#fff" stroke-width="16" stroke-linecap="round"/>
+<line x1="596" y1="750" x2="562" y2="770" stroke="#fff" stroke-width="16" stroke-linecap="round"/>
+<line x1="540" y1="540" x2="500" y2="540" stroke="#fff" stroke-width="16" stroke-linecap="round"/>
+<line x1="596" y1="330" x2="562" y2="310" stroke="#fff" stroke-width="16" stroke-linecap="round"/>
+<line x1="750" y1="176" x2="730" y2="142" stroke="#fff" stroke-width="16" stroke-linecap="round"/>
+<path d="M960 540 L960 140 A400 400 0 0 1 1306.4 340.0 Z" fill="#fff"/>
+<circle cx="960" cy="540" r="34" fill="#fff"/>
+</svg>

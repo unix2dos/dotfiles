@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080">
+<rect width="1920" height="1080" fill="#0277bd"/>
+<!-- 大眼睛看远处的山 -->
+<polygon points="200,1080 620,700 1040,1080" fill="#81d4fa"/>
+<polygon points="820,1080 1300,620 1780,1080" fill="#4fc3f7"/>
+<circle cx="1560" cy="230" r="90" fill="#ffd54f"/>
+<path d="M460 430 Q960 60 1460 430 Q960 800 460 430 Z" fill="#fff"/>
+<circle cx="960" cy="430" r="180" fill="#01579b"/>
+<circle cx="960" cy="430" r="85" fill="#0d1b2a"/>
+<circle cx="1010" cy="380" r="34" fill="#fff"/>
+</svg>
