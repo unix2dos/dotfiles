@@ -171,21 +171,44 @@ zsh_plugins=(
 )
 
 # Antidote 初始化
-source ${ZDOTDIR:-~}/.antidote/antidote.zsh
+if [[ -r ${ZDOTDIR:-~}/.antidote/antidote.zsh ]]; then
+  source ${ZDOTDIR:-~}/.antidote/antidote.zsh
+fi
 
 # 插件配置文件路径
 _antidote_plugins_txt=${ZDOTDIR:-~}/.zsh_plugins.txt
 _antidote_static_file=${ZDOTDIR:-~}/.zsh_plugins.zsh
 
-# 智能判断：如果插件列表改变，重新生成插件文件
-if [[ ! -f $_antidote_plugins_txt ]] || \
-   [[ $(cat $_antidote_plugins_txt) != $(printf "%s\n" "${zsh_plugins[@]}") ]]; then
-  printf "%s\n" "${zsh_plugins[@]}" >| $_antidote_plugins_txt
-  antidote bundle < $_antidote_plugins_txt >| $_antidote_static_file
+# 末行记录生成时的清单。文件被截断、丢失或清单变化时重新生成。
+_antidote_stamp="# antidote complete: ${(j:|:)zsh_plugins}"
+_antidote_last_line=''
+[[ -s $_antidote_static_file ]] && _antidote_last_line=$(tail -n 1 "$_antidote_static_file")
+if (( $+functions[antidote] )) && [[ $_antidote_last_line != "$_antidote_stamp" ||
+    ! -f $_antidote_plugins_txt || $(<"$_antidote_plugins_txt") != "${(F)zsh_plugins}" ]]; then
+  # 在同一目录生成临时文件。中断或校验失败时保留上一份完整缓存。
+  if (
+    bundle_tmp=$(mktemp "${_antidote_static_file}.XXXXXX") || exit 1
+    list_tmp=''
+    trap 'rm -f -- "$bundle_tmp"; [[ -z $list_tmp ]] || rm -f -- "$list_tmp"' EXIT
+    list_tmp=$(mktemp "${_antidote_plugins_txt}.XXXXXX") || exit 1
+    print -rl -- "${zsh_plugins[@]}" >| "$list_tmp" || exit 1
+    antidote bundle < "$list_tmp" >| "$bundle_tmp" || exit 1
+    [[ -s $bundle_tmp ]] && zsh -n "$bundle_tmp" || exit 1
+    # Antidote 有时会跳过单个插件，残缺的脚本仍可能通过语法检查。
+    if (( ${zsh_plugins[(Ie)zsh-users/zsh-history-substring-search]} )); then
+      grep -Eq '^source .*/zsh-history-substring-search(\.plugin)?\.zsh' "$bundle_tmp" || exit 1
+    fi
+    print -r -- "$_antidote_stamp" >> "$bundle_tmp" || exit 1
+    mv -f -- "$list_tmp" "$_antidote_plugins_txt" &&
+      mv -f -- "$bundle_tmp" "$_antidote_static_file"
+  ); then
+    _antidote_last_line=$_antidote_stamp
+  fi
 fi
 
-# 加载插件
-source $_antidote_static_file
+# 生成失败时仍可使用上一次生成成功的脚本。
+[[ $_antidote_last_line == '# antidote complete: '* ]] && source "$_antidote_static_file"
+unset _antidote_stamp _antidote_last_line
 
 # 初始化补全系统（必须在插件加载完之后）
 fpath+=(${ZDOTDIR:-~}/.zsh_functions)
@@ -204,9 +227,14 @@ eval "$(starship init zsh)"
 zstyle ':fzf-tab:*' fzf-command ftb-tmux-popup
 
 # --- history-substring-search 配置 ---
-# 绑定上下箭头键进行历史搜索
-bindkey '^[[A' history-substring-search-up
-bindkey '^[[B' history-substring-search-down
+# 插件可用时搜索子串，否则用 zsh 自带的历史导航。
+if (( ${+widgets[history-substring-search-up]} && ${+widgets[history-substring-search-down]} )); then
+  bindkey '^[[A' history-substring-search-up
+  bindkey '^[[B' history-substring-search-down
+else
+  bindkey '^[[A' up-line-or-history
+  bindkey '^[[B' down-line-or-history
+fi
 
 
 # ============================================
