@@ -444,6 +444,178 @@ install_opencode() {
   echo "  OpenCode fetches the npm package on next start"
 }
 
+antigravity_config_dir() { printf '%s\n' "${ANTIGRAVITY_CONFIG_DIR:-$HOME/.gemini/config}"; }
+
+antigravity_source_dir() {
+  local candidate
+  for candidate in \
+    "${PONYTAIL_SOURCE_DIR:-}" \
+    "$HOME/.claude/plugins/marketplaces/ponytail" \
+    "$(codex_config_dir)/.tmp/marketplaces/ponytail"; do
+    if [[ -n "$candidate" && -f "$candidate/AGENTS.md" && -d "$candidate/skills" ]]; then
+      echo "$candidate"
+      return 0
+    fi
+  done
+  return 1
+}
+
+antigravity_source_version() {
+  local source="$1" version=""
+  if [[ -f "$source/package.json" ]]; then
+    version=$(yq -p=json -r '.version // ""' "$source/package.json" 2>/dev/null || true)
+  elif [[ -f "$source/gemini-extension.json" ]]; then
+    version=$(yq -p=json -r '.version // ""' "$source/gemini-extension.json" 2>/dev/null || true)
+  fi
+  echo "${version:-0.0.0}"
+}
+
+antigravity_skills_match() {
+  local source="$1" target="$2"
+  local src_list dst_list skill_dir name
+  src_list=$(find "$source/skills" -mindepth 1 -maxdepth 1 -type d -exec test -f '{}/SKILL.md' ';' -print 2>/dev/null | xargs -I{} basename "{}" | sort)
+  dst_list=$(find "$target/skills" -mindepth 1 -maxdepth 1 -type d -exec test -f '{}/SKILL.md' ';' -print 2>/dev/null | xargs -I{} basename "{}" | sort)
+  [[ -n "$src_list" && "$src_list" == "$dst_list" ]] || return 1
+  while IFS= read -r name; do
+    [[ -n "$name" ]] || continue
+    cmp -s "$source/skills/$name/SKILL.md" "$target/skills/$name/SKILL.md" || return 1
+  done <<< "$src_list"
+  return 0
+}
+
+antigravity_state() {
+  ANTIGRAVITY_AVAILABLE=false
+  ANTIGRAVITY_INSTALLED=false
+  ANTIGRAVITY_ENABLED=true
+  ANTIGRAVITY_CURRENT=false
+  ANTIGRAVITY_VERSION=""
+  ANTIGRAVITY_SKILL_COUNT=0
+  local cfg_dir
+  cfg_dir=$(antigravity_config_dir)
+  ANTIGRAVITY_TARGET="$cfg_dir/plugins/ponytail"
+
+  if [[ -d /Applications/Antigravity.app || -d "$cfg_dir" ]] || command -v agy >/dev/null 2>&1; then
+    ANTIGRAVITY_AVAILABLE=true
+  fi
+  if [[ -f "$cfg_dir/config.json" ]] && yq -p=json -e '.plugins.ponytail.enabled == false' "$cfg_dir/config.json" >/dev/null 2>&1; then
+    ANTIGRAVITY_ENABLED=false
+  fi
+  if [[ -f "$ANTIGRAVITY_TARGET/plugin.json" && -f "$ANTIGRAVITY_TARGET/rules/AGENTS.md" ]]; then
+    ANTIGRAVITY_INSTALLED=true
+    ANTIGRAVITY_VERSION=$(yq -p=json -r '.version // ""' "$ANTIGRAVITY_TARGET/plugin.json" 2>/dev/null || true)
+    ANTIGRAVITY_SKILL_COUNT=$(find "$ANTIGRAVITY_TARGET/skills" -mindepth 1 -maxdepth 1 -type d -exec test -f '{}/SKILL.md' ';' -print 2>/dev/null | awk 'END { print NR + 0 }')
+    local source source_version
+    source=$(antigravity_source_dir 2>/dev/null || true)
+    if [[ -n "$source" ]]; then
+      source_version=$(antigravity_source_version "$source")
+      if [[ "$ANTIGRAVITY_VERSION" == "$source_version" ]] && \
+         cmp -s "$source/AGENTS.md" "$ANTIGRAVITY_TARGET/rules/AGENTS.md" && \
+         antigravity_skills_match "$source" "$ANTIGRAVITY_TARGET"; then
+        ANTIGRAVITY_CURRENT=true
+      fi
+    fi
+  fi
+  return 0
+}
+
+preview_antigravity() {
+  antigravity_state
+  if [[ "$ANTIGRAVITY_AVAILABLE" == false ]]; then
+    echo "  Antigravity unavailable — skipped"
+  elif [[ "$ANTIGRAVITY_INSTALLED" == false ]]; then
+    echo "  Antigravity not installed → create local plugin (always-on rule + skills)"
+  elif [[ "$ANTIGRAVITY_CURRENT" == true ]]; then
+    local state="disabled"
+    [[ "$ANTIGRAVITY_ENABLED" == true ]] && state="enabled"
+    echo "  Antigravity ${ANTIGRAVITY_VERSION:-unknown}  installed, ${state}, current → keep local plugin"
+  else
+    local state="disabled"
+    [[ "$ANTIGRAVITY_ENABLED" == true ]] && state="enabled"
+    echo "  Antigravity ${ANTIGRAVITY_VERSION:-unknown}  installed, ${state} → refresh local plugin"
+  fi
+  if [[ "$ANTIGRAVITY_AVAILABLE" == true ]]; then
+    local skill_desc="plugin skills"
+    [[ "$ANTIGRAVITY_SKILL_COUNT" -gt 0 ]] && skill_desc="${ANTIGRAVITY_SKILL_COUNT} plugin skills"
+    echo "              always-on rule + ${skill_desc}; no lifecycle hooks (levels don't persist)"
+  fi
+}
+
+dry_run_antigravity() {
+  antigravity_state
+  if [[ "$ANTIGRAVITY_AVAILABLE" == false ]]; then
+    echo "  Antigravity: unavailable — skipped"
+    return 0
+  fi
+  echo "  [DRY-RUN] sync local plugin $ANTIGRAVITY_TARGET (rules/AGENTS.md + skills/* + plugin.json)"
+}
+
+install_antigravity() {
+  antigravity_state
+  if [[ "$ANTIGRAVITY_AVAILABLE" == false ]]; then
+    echo "  Antigravity: unavailable — skipped"
+    return 0
+  fi
+
+  local source temp_clone=""
+  source=$(antigravity_source_dir 2>/dev/null || true)
+  if [[ -z "$source" ]]; then
+    command -v git >/dev/null 2>&1 || { echo "ERROR: Antigravity Ponytail install needs local marketplace cache or git" >&2; return 1; }
+    temp_clone=$(mktemp -d)
+    git clone --depth 1 --quiet https://github.com/DietrichGebert/ponytail.git "$temp_clone" || {
+      rm -rf "$temp_clone"
+      echo "ERROR: failed to clone DietrichGebert/ponytail" >&2
+      return 1
+    }
+    source="$temp_clone"
+  fi
+
+  local version skill_dir skill_name copied=0
+  version=$(antigravity_source_version "$source")
+
+  rm -rf "$ANTIGRAVITY_TARGET/rules" "$ANTIGRAVITY_TARGET/skills"
+  mkdir -p "$ANTIGRAVITY_TARGET/rules" "$ANTIGRAVITY_TARGET/skills"
+  cp "$source/AGENTS.md" "$ANTIGRAVITY_TARGET/rules/AGENTS.md"
+
+  while IFS= read -r skill_dir; do
+    [[ -n "$skill_dir" ]] || continue
+    skill_name=$(basename "$skill_dir")
+    cp -R "$skill_dir" "$ANTIGRAVITY_TARGET/skills/$skill_name"
+    ((copied++)) || true
+  done < <(find "$source/skills" -mindepth 1 -maxdepth 1 -type d -exec test -f '{}/SKILL.md' ';' -print | sort)
+
+  cat > "$ANTIGRAVITY_TARGET/plugin.json" <<EOF
+{
+  "\$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "name": "ponytail",
+  "displayName": "Ponytail",
+  "version": "${version}",
+  "description": "Lazy senior dev mode. Forces the simplest, shortest solution that actually works: YAGNI, stdlib first, no unrequested abstractions.",
+  "author": {
+    "name": "Dietrich Gebert",
+    "url": "https://github.com/DietrichGebert"
+  },
+  "homepage": "https://github.com/DietrichGebert/ponytail",
+  "repository": "https://github.com/DietrichGebert/ponytail",
+  "license": "MIT"
+}
+EOF
+
+  [[ -z "$temp_clone" ]] || rm -rf "$temp_clone"
+
+  if [[ ! -f "$ANTIGRAVITY_TARGET/plugin.json" || ! -f "$ANTIGRAVITY_TARGET/rules/AGENTS.md" || "$copied" -eq 0 ]]; then
+    echo "ERROR: Antigravity Ponytail plugin verification failed" >&2
+    return 1
+  fi
+
+  antigravity_state
+  if [[ "$ANTIGRAVITY_ENABLED" == false ]]; then
+    echo "  WARNING: Antigravity plugin is disabled in config.json; enable ponytail in Customizations > Installed"
+  else
+    echo "  Antigravity local plugin ready: $ANTIGRAVITY_TARGET (${version}, always-on rule + ${copied} skills)"
+  fi
+  echo "  Toggle on/off anytime in Antigravity App → Customizations → Installed"
+}
+
 [[ "$#" -gt 0 ]] || { echo "ERROR: ponytail installer requires at least one host" >&2; exit 1; }
 for host in "$@"; do
   case "$ACTION:$host" in
@@ -462,6 +634,9 @@ for host in "$@"; do
     preview:opencode) preview_opencode ;;
     dry-run:opencode) dry_run_opencode ;;
     install:opencode) install_opencode ;;
+    preview:antigravity) preview_antigravity ;;
+    dry-run:antigravity) dry_run_antigravity ;;
+    install:antigravity) install_antigravity ;;
     *) echo "ERROR: ponytail installer does not support host: $host" >&2; exit 1 ;;
   esac
 done

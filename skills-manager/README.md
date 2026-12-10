@@ -102,9 +102,7 @@ Source 声明顺序也是同名 Skill 的优先级。只有被 Preset 或安装�
 
 - `~/.claude/skills`
 - `~/.cursor/skills`
-- `~/.agents/skills`
-- `~/.gemini/antigravity/skills`
-- `~/.gemini/antigravity-cli/skills`
+- `~/.agents/skills`（Antigravity App 与其他通用 Agent 直接读取此目录）
 - `~/.config/opencode/skills`
 - `~/.workbuddy/skills`
 
@@ -117,9 +115,9 @@ Sepia 当前只包含标准 Skill，因此通过 Source 安装，不另外注册
 Extension 配置按名字寻找 `installers/<name>.sh`，统一接收：
 
 ```bash
-installers/ponytail.sh preview codex cursor claude devin opencode
-installers/ponytail.sh dry-run codex cursor claude devin opencode
-installers/ponytail.sh install codex cursor claude devin opencode
+installers/ponytail.sh preview codex cursor claude devin opencode antigravity
+installers/ponytail.sh dry-run codex cursor claude devin opencode antigravity
+installers/ponytail.sh install codex cursor claude devin opencode antigravity
 ```
 
 当前 Ponytail 行为：
@@ -129,6 +127,7 @@ installers/ponytail.sh install codex cursor claude devin opencode
 - Claude Code：通过 `claude plugin marketplace add` + `claude plugin install` 安装完整插件；新开会话后 `/ponytail` 应回显当前模式。PATH 中没有 `claude` 时（只装了 Claude Desktop），自动使用 `~/Library/Application Support/Claude/claude-code/` 下最新版本自带的 CLI。
 - Devin CLI：`devin plugins install --yes DietrichGebert/ponytail`，非交互安装后核对插件列表，避免信任确认默认取消却被误报成功；需先 `devin auth login`，未登录时跳过并提示。Skill 以 `/ponytail:ponytail`、`/ponytail:ponytail-review` 调用。
 - OpenCode：向 `~/.config/opencode/opencode.json` 的 `plugin` 数组追加 `@dietrichgebert/ponytail`，下次启动时拉取 npm 包。
+- Antigravity：安装本地原生插件到 `~/.gemini/config/plugins/ponytail`（不依赖 `agy` CLI），包含 `rules/AGENTS.md`（always-on 规则）与 6 个 Skill（`/ponytail:ponytail`、`/ponytail:ponytail-review` 等），不含 lifecycle hooks（模式等级不跨会话持久化）。可在 Antigravity App 的 **Customizations → Installed** 中一键开关。
 
 Ponytail 的 always-on 激活依赖两个 Node hook；node 若由 nvm 管理，需保证非交互 shell 的 PATH 也能找到它，否则 skill 可用但不会自动激活。
 

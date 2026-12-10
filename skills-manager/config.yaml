@@ -12,12 +12,6 @@ install:
   "~/.agents/skills":
     preset: default
 
-  "~/.gemini/antigravity/skills":
-    preset: default
-
-  "~/.gemini/antigravity-cli/skills":
-    preset: default
-
   "~/.config/opencode/skills":
     preset: default
 
@@ -27,7 +21,7 @@ install:
 # 2. 工具原生扩展（不安装到上面的 Skill 目录）
 extensions:
   ponytail:
-    hosts: [codex, cursor, claude, devin, opencode]
+    hosts: [codex, cursor, claude, devin, opencode, antigravity]
 
 # 3. 可复用的 Skill 预设
 presets:
