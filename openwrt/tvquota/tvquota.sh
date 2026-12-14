@@ -5,7 +5,7 @@
 # 盒子在播放（音频 USAGE_MEDIA state:started）才计 1 分钟；连续看满 15 分钟提醒休息，剩 10/5 分钟提醒时间，到点关 App 并断网。
 BOX=${BOX:-192.168.6.196:5555}
 MAC=${MAC:-a0:67:20:65:f0:94}
-LIMIT=${LIMIT:-45}
+LIMIT=${LIMIT:-35}   # 2026-12-14 从 45 减到 35，过渡到 30
 STATE=${STATE:-/etc/tvquota.state}   # 一行：日期 已用分钟 加时分钟 连续分钟 已停分钟
 APPLOG=${APPLOG:-/etc/tvquota.log}   # 每计 1 分钟一行：日期 时刻 包名
 CLIPS=/sdcard/tvquota

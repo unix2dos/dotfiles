@@ -69,7 +69,7 @@ grep -q 'keyevent BACK' "$T/log" || fail "休息后没回到节目"
 # 停满 5 分钟（关电视、去玩了）重新算
 : >"$T/log"; n 10; rm "$T/playing"; n 5; touch "$T/playing"; n 14
 [ -z "$(clips)" ] || fail "停了 5 分钟还接着算: $(clips)"
-unset LIMIT; rm "$T/playing" "$T/state" "$APPLOG"
+export LIMIT=45; rm "$T/playing" "$T/state" "$APPLOG"
 
 # 播放 44 分钟：第 15、30 分钟提醒休息，剩 10/5 分钟提醒时间，不断网
 touch "$T/playing"; : >"$T/log"
