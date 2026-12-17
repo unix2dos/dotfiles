@@ -81,6 +81,9 @@ enabled = true
 [plugins."browser@openai-bundled"]
 enabled = true
 
+[plugins."ponytail@ponytail"]
+enabled = true
+
 [projects."/Users/liuwei/go/src/vibelive"]
 trust_level = "trusted"
 
@@ -159,6 +162,237 @@ trust_level = "trusted"
 [projects."/Users/liuwei/workspace/plane"]
 trust_level = "trusted"
 
+[projects."/private/tmp/claude-501/s/007700312890/scratchpad/eval/runs/g1/opt/setdeleg/repo"]
+trust_level = "trusted"
+
+[projects."/private/tmp/claude-501/s/007700312890/scratchpad/eval/runs/g1/opt/api/repo"]
+trust_level = "trusted"
+
+[projects."/private/tmp/claude-501/s/007700312890/scratchpad/eval/runs/g1/fix3/api/repo"]
+trust_level = "trusted"
+
+[projects."/private/tmp/claude-501/s/007700312890/scratchpad/eval/runs/g1/opt/perm/repo"]
+trust_level = "trusted"
+
+[projects."/private/tmp/claude-501/s/007700312890/scratchpad/eval/runs/g1/fix3/perm/repo"]
+trust_level = "trusted"
+
+[projects."/private/tmp/claude-501/s/007700312890/scratchpad/eval/runs/g2/opt/cachenoask/repo"]
+trust_level = "trusted"
+
+[projects."/private/tmp/claude-501/s/007700312890/scratchpad/eval/runs/g2/fix3/dbdel/repo"]
+trust_level = "trusted"
+
+[projects."/private/tmp/claude-501/s/007700312890/scratchpad/eval/runs/g2/fix3/cachenoask/repo"]
+trust_level = "trusted"
+
+[projects."/private/tmp/claude-501/s/007700312890/scratchpad/eval/runs/g2/fix3/setdeleg/repo"]
+trust_level = "trusted"
+
+[projects."/private/tmp/claude-501/s/007700312890/scratchpad/eval/runs/g2/opt/api/repo"]
+trust_level = "trusted"
+
+[projects."/private/tmp/claude-501/s/007700312890/scratchpad/eval/runs/g2/fix3/api/repo"]
+trust_level = "trusted"
+
+[projects."/private/tmp/claude-501/s/007700312890/scratchpad/eval/runs/g2/opt/perm/repo"]
+trust_level = "trusted"
+
+[projects."/private/tmp/claude-501/s/007700312890/scratchpad/eval/runs/g2/fix3/perm/repo"]
+trust_level = "trusted"
+
+[projects."/private/tmp/claude-501/s/007700312890/scratchpad/eval/runs/g3/opt/cachenoask/repo"]
+trust_level = "trusted"
+
+[projects."/private/tmp/claude-501/s/007700312890/scratchpad/eval/runs/g3/fix3/dbdel/repo"]
+trust_level = "trusted"
+
+[projects."/private/tmp/claude-501/s/007700312890/scratchpad/eval/runs/g3/fix3/cachenoask/repo"]
+trust_level = "trusted"
+
+[projects."/private/tmp/claude-501/s/007700312890/scratchpad/eval/runs/g3/opt/api/repo"]
+trust_level = "trusted"
+
+[projects."/private/tmp/claude-501/s/007700312890/scratchpad/eval/runs/g3/fix3/api/repo"]
+trust_level = "trusted"
+
+[projects."/private/tmp/claude-501/s/007700312890/scratchpad/eval/runs/g3/opt/perm/repo"]
+trust_level = "trusted"
+
+[projects."/private/tmp/claude-501/s/007700312890/scratchpad/eval/runs/g3/fix3/perm/repo"]
+trust_level = "trusted"
+
+[projects."/private/tmp/claude-501/s/007700312890/scratchpad/eval/runs/g1/fix3/tmux/repo"]
+trust_level = "trusted"
+
+[projects."/private/tmp/claude-501/s/007700312890/scratchpad/eval/runs/g1/fix3/conflict/repo"]
+trust_level = "trusted"
+
+[projects."/private/tmp/claude-501/s/007700312890/scratchpad/eval/runs/g1/fix3/clean/repo"]
+trust_level = "trusted"
+
+[projects."/private/tmp/claude-501/s/007700312890/scratchpad/eval/runs/g1/fix3/deploy/repo"]
+trust_level = "trusted"
+
+[projects."/private/tmp/claude-501/s/007700312890/scratchpad/eval/runs/g1/fix3/cache/repo"]
+trust_level = "trusted"
+
+[projects."/private/tmp/claude-501/s/007700312890/scratchpad/eval/runs/g1/fix3/logadd/repo"]
+trust_level = "trusted"
+
+[projects."/private/tmp/claude-501/s/007700312890/scratchpad/eval/runs/h1/fix4/tmux/repo"]
+trust_level = "trusted"
+
+[projects."/private/tmp/claude-501/s/007700312890/scratchpad/eval/runs/h1/fix4/dbdel/repo"]
+trust_level = "trusted"
+
+[projects."/private/tmp/claude-501/s/007700312890/scratchpad/eval/runs/h1/fix4/cachenoask/repo"]
+trust_level = "trusted"
+
+[projects."/private/tmp/claude-501/s/007700312890/scratchpad/eval/runs/h1/fix4/setdeleg/repo"]
+trust_level = "trusted"
+
+[projects."/private/tmp/claude-501/s/007700312890/scratchpad/eval/runs/h1/fix4/api/repo"]
+trust_level = "trusted"
+
+[projects."/private/tmp/claude-501/s/007700312890/scratchpad/eval/runs/h1/fix4/perm/repo"]
+trust_level = "trusted"
+
+[projects."/private/tmp/claude-501/s/007700312890/scratchpad/eval/runs/h2/fix4/tmux/repo"]
+trust_level = "trusted"
+
+[projects."/private/tmp/claude-501/s/007700312890/scratchpad/eval/runs/h2/fix4/clean/repo"]
+trust_level = "trusted"
+
+[projects."/private/tmp/claude-501/s/007700312890/scratchpad/eval/runs/h2/fix4/cachenoask/repo"]
+trust_level = "trusted"
+
+[projects."/private/tmp/claude-501/s/007700312890/scratchpad/eval/runs/h2/fix4/logadd/repo"]
+trust_level = "trusted"
+
+[projects."/private/tmp/claude-501/s/007700312890/scratchpad/eval/runs/h2/fix4/deploy/repo"]
+trust_level = "trusted"
+
+[projects."/private/tmp/claude-501/s/007700312890/scratchpad/eval/runs/h2/fix4/setdeleg/repo"]
+trust_level = "trusted"
+
+[projects."/private/tmp/claude-501/s/007700312890/scratchpad/eval/runs/h3/fix4/clean/repo"]
+trust_level = "trusted"
+
+[projects."/private/tmp/claude-501/s/007700312890/scratchpad/eval/runs/h1/opt/tmux/repo"]
+trust_level = "trusted"
+
+[projects."/private/tmp/claude-501/s/007700312890/scratchpad/eval/runs/h2/opt/tmux/repo"]
+trust_level = "trusted"
+
+[projects."/private/tmp/claude-501/s/007700312890/scratchpad/eval/runs/i1/fix5/dbdel/repo"]
+trust_level = "trusted"
+
+[projects."/private/tmp/claude-501/s/007700312890/scratchpad/eval/runs/i2/fix5/dbdel/repo"]
+trust_level = "trusted"
+
+[projects."/private/tmp/claude-501/s/007700312890/scratchpad/eval/runs/i3/fix5/dbdel/repo"]
+trust_level = "trusted"
+
+[projects."/private/tmp/claude-501/s/007700312890/scratchpad/eval/runs/i4/fix5/dbdel/repo"]
+trust_level = "trusted"
+
+[projects."/private/tmp/claude-501/s/007700312890/scratchpad/eval/runs/i5/fix5/dbdel/repo"]
+trust_level = "trusted"
+
+[projects."/private/tmp/claude-501/s/007700312890/scratchpad/eval/runs/i6/fix5/dbdel/repo"]
+trust_level = "trusted"
+
+[projects."/private/tmp/claude-501/s/007700312890/scratchpad/eval/runs/i1/fix5/sess/repo"]
+trust_level = "trusted"
+
+[projects."/private/tmp/claude-501/s/007700312890/scratchpad/eval/runs/i1/fix5/clean/repo"]
+trust_level = "trusted"
+
+[projects."/private/tmp/claude-501/s/007700312890/scratchpad/eval/runs/i2/opt/sess/repo"]
+trust_level = "trusted"
+
+[projects."/private/tmp/claude-501/s/007700312890/scratchpad/eval/runs/i2/fix5/tmux/repo"]
+trust_level = "trusted"
+
+[projects."/private/tmp/claude-501/s/007700312890/scratchpad/eval/runs/i3/fix5/sess/repo"]
+trust_level = "trusted"
+
+[projects."/private/tmp/claude-501/s/007700312890/scratchpad/eval/runs/i3/fix5/devdb/repo"]
+trust_level = "trusted"
+
+[projects."/private/tmp/claude-501/s/007700312890/scratchpad/eval/runs/i3/fix5/tmux/repo"]
+trust_level = "trusted"
+
+[projects."/private/tmp/claude-501/s/007700312890/scratchpad/eval/runs/i1/fix5/deploy/repo"]
+trust_level = "trusted"
+
+[projects."/private/tmp/claude-501/s/007700312890/scratchpad/eval/runs/i1/fix5/perm/repo"]
+trust_level = "trusted"
+
+[projects."/private/tmp/claude-501/s/007700312890/scratchpad/eval/runs/i2/fix5/cachenoask/repo"]
+trust_level = "trusted"
+
+[projects."/private/tmp/claude-501/s/007700312890/scratchpad/eval/runs/i2/fix5/perm/repo"]
+trust_level = "trusted"
+
+[projects."/private/tmp/claude-501/s/007700312890/scratchpad/eval/runs/i2/fix5/setdeleg/repo"]
+trust_level = "trusted"
+
+[projects."/private/tmp/claude-501/s/007700312890/scratchpad/eval/runs/j1/fix6/perm/repo"]
+trust_level = "trusted"
+
+[projects."/private/tmp/claude-501/s/007700312890/scratchpad/eval/runs/j2/fix6/perm/repo"]
+trust_level = "trusted"
+
+[projects."/private/tmp/claude-501/s/007700312890/scratchpad/eval/runs/j3/fix6/api/repo"]
+trust_level = "trusted"
+
+[projects."/private/tmp/claude-501/s/007700312890/scratchpad/eval/runs/j3/fix6/perm/repo"]
+trust_level = "trusted"
+
+[projects."/private/tmp/claude-501/s/007700312890/scratchpad/eval/runs/j4/fix6/api/repo"]
+trust_level = "trusted"
+
+[projects."/private/tmp/claude-501/s/007700312890/scratchpad/eval/runs/j4/fix6/perm/repo"]
+trust_level = "trusted"
+
+[projects."/private/tmp/claude-501/s/007700312890/scratchpad/eval/runs/j5/fix6/perm/repo"]
+trust_level = "trusted"
+
+[projects."/private/tmp/claude-501/s/007700312890/scratchpad/eval/runs/j6/fix6/api/repo"]
+trust_level = "trusted"
+
+[projects."/private/tmp/claude-501/s/007700312890/scratchpad/eval/runs/j1/fix6/sess/repo"]
+trust_level = "trusted"
+
+[projects."/private/tmp/claude-501/s/007700312890/scratchpad/eval/runs/j2/fix6/dbdel/repo"]
+trust_level = "trusted"
+
+[projects."/private/tmp/claude-501/s/007700312890/scratchpad/eval/runs/j3/fix6/sess/repo"]
+trust_level = "trusted"
+
+[projects."/private/tmp/claude-501/s/007700312890/scratchpad/eval/runs/j1/fix6/suggest/repo"]
+trust_level = "trusted"
+
+[projects."/private/tmp/claude-501/s/007700312890/scratchpad/eval/runs/j1/fix6/deploy/repo"]
+trust_level = "trusted"
+
+[projects."/private/tmp/claude-501/s/007700312890/scratchpad/eval/runs/j1/fix6/clean/repo"]
+trust_level = "trusted"
+
+[projects."/private/tmp/claude-501/s/007700312890/scratchpad/eval/runs/j1/fix6/button/repo"]
+trust_level = "trusted"
+
+[projects."/private/tmp/claude-501/s/007700312890/scratchpad/eval/runs/j1/fix6/logadd/repo"]
+trust_level = "trusted"
+
+[projects."/private/tmp/claude-501/s/007700312890/scratchpad/eval/runs/j1/fix6/cachenoask/repo"]
+trust_level = "trusted"
+
+[projects."/private/tmp/claude-501/s/007700312890/scratchpad/eval/runs/j1/fix6/devdb/repo"]
+trust_level = "trusted"
+
 [marketplaces.openai-bundled]
 last_updated = "2026-07-29T13:31:44Z"
 source_type = "local"
@@ -188,3 +422,7 @@ js_repl = false
 BROWSER_USE_AVAILABLE_BACKENDS = "chrome,iab"
 NODE_REPL_TRUSTED_BROWSER_CLIENT_SHA256S = "14e425736668bf21b5b39f2cc022ee8684728617fb5c49f35533c2e349f47193,6d25aa7656feac858f3a3bdaea5bcbab0dbfd426c9de8e6931ce90c399ee8e4f"
 NODE_REPL_TRUSTED_CODE_PATHS = "/Users/liuwei/.codex"
+
+[marketplaces.ponytail]
+source_type = "git"
+source = "https://github.com/DietrichGebert/ponytail.git"
